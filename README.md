@@ -1,27 +1,30 @@
-# Árbol B y multiprocesos
+# Árbol B y simulador de multiprocesos
 
-<img src="docs/banner.svg" width="100%" alt="Árbol B: entra una clave y la página se divide.">
+<img src="docs/banner.svg" width="100%" alt="Árbol B: inserción de una clave y división de la página.">
 
 <p>
 <img src="docs/tec/c.svg" height="36" alt="C">
 </p>
 
-Dos ejercicios de estructuras de datos hechos en C, sin librerías externas.
+## Descripción
 
-## Inserción en un árbol B
+Dos implementaciones de estructuras de datos en C, sin librerías externas.
 
-Es la estructura que usan muchas bases de datos para sus índices. Cada página guarda hasta cuatro claves; cuando entra la quinta, la página se divide y la clave de en medio sube al nivel de arriba.
+### Inserción en un árbol B
+
+Estructura utilizada en los índices de bases de datos. Cada página almacena hasta cuatro claves; al insertar la quinta, la página se divide y la clave central asciende al nivel superior.
+
+### Simulador de multiprocesos
+
+Distribuye procesos entre los tres núcleos de un procesador mediante colas, de acuerdo con el tiempo de ejecución de cada uno.
+
+## Compilación y uso
 
 ```bash
-gcc AtilanoAlessandro__InsercionEn_ArbolB.c -o arbol
-./arbol
+gcc arbol_b.c -o arbol_b && ./arbol_b
+gcc multiprocesos.c -o multiprocesos && ./multiprocesos
 ```
 
-## Simulador de multiprocesos
+## Autor
 
-Simula cómo se reparten varios procesos entre los tres núcleos de un procesador. Cada proceso tiene su tiempo de ejecución y espera su turno en una cola.
-
-```bash
-gcc AtilanoAlessandro_Multiprocesos.c -o multiprocesos
-./multiprocesos
-```
+Alessandro Atilano Hernández · [GitHub](https://github.com/Aless0307)
