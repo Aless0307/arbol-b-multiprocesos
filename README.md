@@ -70,4 +70,4 @@ El árbol no permite eliminar claves. El simulador avanza de segundo en segundo 
 
 ## Autor
 
-Alessandro Atilano Hernández · [GitHub](https://github.com/Aless0307)
+Alessandro Atilano Hernández · 2025 · [GitHub](https://github.com/Aless0307)
