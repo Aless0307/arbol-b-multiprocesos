@@ -28,10 +28,11 @@ int eliminar_elementocola(struct cola *cola, struct elementocola *ecola, int pos
 struct elementocola *buscar_elementocola(struct cola *cola, int clave);
 struct pagina* buscar_pagina_con_padre(struct pagina *pagina, int clave, struct pagina *padre_actual);
 struct pagina* buscar_posicion_insercion(struct pagina *pagina, int clave);
-int partir_sinohay_padre(struct pagina **raiz, struct pagina *posicion);
-int partir_sihay_padre(struct pagina **raiz, struct pagina *padre, struct pagina *posicion);
+int contiene_clave(struct pagina *pagina, int clave);
+int partir_sinohay_padre(struct pagina *posicion);
+int partir_sihay_padre(struct pagina *padre, struct pagina *posicion);
 int encontrar_espacio_enabuelo(struct pagina **raiz, struct pagina *padre);
-int insertar_en_arbol_b_recursivo(struct pagina **raiz, struct pagina *padre, struct pagina *posicion, int dato);
+int insertar_en_pagina(struct pagina **raiz, struct pagina *posicion, int dato);
 int insertar_en_arbol_b(struct pagina **raiz, int dato);
 void imprimir_arbol_b(struct pagina *pagina, int nivel);
 int arbol_altura4(struct pagina **raiz);
@@ -42,10 +43,26 @@ void liberar_pagina(struct pagina *pagina);
 void liberar_arbol_b(struct pagina **raiz);
 
 
-int main()
+// Sin argumentos muestra un árbol de ejemplo; con argumentos inserta las claves indicadas
+int main(int argc, char *argv[])
 {
     struct pagina *raiz = NULL;
-    arbol_altura5(&raiz);
+
+    if (argc == 1)
+        arbol_altura5(&raiz);
+
+    for (int i = 1; i < argc; i++) {
+        char *fin;
+        long clave = strtol(argv[i], &fin, 10);
+        if (fin == argv[i] || *fin != '\0') {
+            fprintf(stderr, "'%s' no es un número entero\n", argv[i]);
+            liberar_arbol_b(&raiz);
+            return 1;
+        }
+        if (!insertar_en_arbol_b(&raiz, (int)clave))
+            printf("La clave %ld ya existe\n", clave);
+    }
+
     imprimir_arbol_b(raiz, 0);
     liberar_arbol_b(&raiz);
     return 0;
@@ -251,12 +268,27 @@ struct pagina* buscar_posicion_insercion(struct pagina *pagina, int clave) {
     return NULL;
 }
 
+// Busca una clave bajando por una sola rama del árbol, desde la raíz hasta una hoja
+int contiene_clave(struct pagina *pagina, int clave)
+{
+    while (pagina != NULL) {
+        struct elementocola *actual = pagina->cola->frente;
+        while (actual->siguiente != NULL && clave > actual->clave)
+            actual = actual->siguiente;
+
+        if (actual->clave == clave)
+            return 1;
+        pagina = clave < actual->clave ? actual->izquierda : actual->derecha;
+    }
+    return 0;
+}
+
 // Voy a usar el apuntador de posicion para ubicar donde inserté el ultimo ecola y saber que página se va a romper
 /*Lo que hace la siguiente funcion es: 
 - Previamente debió verificarse si la posicion de insercion tiene padre, y como no es así, entoces procede a:
 - Crea 2 nuevas paginas con colas, a la primera le pasa los primeros 2 elementos de la pagina que se rompe y a la 2nda los ultimos 2,
 luego elimina dichos elementos de su cola y hace que el unico elemento que quedó en ella (enmedio) apunte a ellos con *izq y *der */
-int partir_sinohay_padre(struct pagina **raiz, struct pagina *posicion) // Esto ocurre cuando la pagina debe romperse
+int partir_sinohay_padre(struct pagina *posicion) // Esto ocurre cuando la pagina debe romperse
 {
     struct pagina *newpage1 = crear_pagina();
     if(!newpage1)
@@ -312,7 +344,7 @@ int partir_sinohay_padre(struct pagina **raiz, struct pagina *posicion) // Esto 
 una vez que se encontró el padre se crea una nueva página, en ella se pasan los ultimos 2 elementos de la página que se rompió, luego
 se sube el elemento de enmedio al padre y se eliminan los 3 de la página rota, posteriormente se hace la busqueda del elemento que se acaba
 de insertar en el padre, y una vez que lo encontramos se actualizan sus apuntadores, uno a la pagina izquierda (la original) y el de la derecha a la nueva pagina*/
-int partir_sihay_padre(struct pagina **raiz, struct pagina *padre, struct pagina *posicion)
+int partir_sihay_padre(struct pagina *padre, struct pagina *posicion)
 {
     struct pagina *newpage = crear_pagina();
     if(!newpage)
@@ -327,24 +359,28 @@ int partir_sihay_padre(struct pagina **raiz, struct pagina *padre, struct pagina
     creacion_e_insercion_enorden(newpage, posicion->cola->final->anterior->clave);
 
     newpage->cola->frente->izquierda = elemento_mediano->derecha;
-    newpage->cola->frente->derecha = elemento_mediano->siguiente->izquierda;
+    newpage->cola->frente->derecha = elemento_mediano->siguiente->derecha;
 
     newpage->cola->final->izquierda = posicion->cola->final->izquierda;
     newpage->cola->final->derecha = posicion->cola->final->derecha;
 
     newpage->magnitud = 2;
 
-    creacion_e_insercion_enorden(padre, posicion->cola->frente->siguiente->siguiente->clave);
+    creacion_e_insercion_enorden(padre, elemento_mediano->clave);
     padre->magnitud += 1;
+
+    // Guardo los datos del elemento de enmedio antes de liberarlo
+    int clave_mediana = elemento_mediano->clave;
+    struct pagina *hijo_izquierdo = elemento_mediano->izquierda;
 
     eliminar_elementocola(posicion->cola, posicion->cola->frente, 4, 0);
     eliminar_elementocola(posicion->cola, posicion->cola->frente, 3, 0);
     eliminar_elementocola(posicion->cola, posicion->cola->frente, 2, 0);
 
-    posicion->cola->final->derecha = elemento_mediano->izquierda;
+    posicion->cola->final->derecha = hijo_izquierdo;
     posicion->magnitud = 2;
 
-    struct elementocola *recien_insertado = buscar_elementocola(padre->cola, elemento_mediano->clave);
+    struct elementocola *recien_insertado = buscar_elementocola(padre->cola, clave_mediana);
     if(!recien_insertado)
         return 0;
 
@@ -358,18 +394,6 @@ int partir_sihay_padre(struct pagina **raiz, struct pagina *padre, struct pagina
     if (recien_insertado->anterior)
        recien_insertado->anterior->derecha = posicion;
 
-    // Verificar si el padre también se dividió y actualizar los apuntadores en consecuencia
-    if (padre->magnitud == 5) {
-        struct pagina *abuelo = buscar_pagina_con_padre(*raiz, padre->cola->final->clave, NULL);
-        if (abuelo) {
-            struct elementocola *elemento_padre = buscar_elementocola(abuelo->cola, padre->cola->frente->siguiente->siguiente->clave);
-            if (elemento_padre) {
-                elemento_padre->izquierda = posicion;
-                elemento_padre->derecha = newpage;
-            }
-        }
-    }
-
     return 1;
 }
 
@@ -382,13 +406,13 @@ int encontrar_espacio_enabuelo(struct pagina **raiz, struct pagina *padre)
     struct pagina *abuelo = buscar_pagina_con_padre(*raiz, padre->cola->final->clave, NULL);
     if(!abuelo)
     {
-        partir_sinohay_padre(raiz, padre);
+        partir_sinohay_padre(padre);
         return 1;
     }
     
     if (abuelo && abuelo->magnitud < 5)
     {
-        partir_sihay_padre(raiz, abuelo, padre);
+        partir_sihay_padre(abuelo, padre);
     }
 
     if (abuelo->magnitud == 5){
@@ -401,7 +425,7 @@ int encontrar_espacio_enabuelo(struct pagina **raiz, struct pagina *padre)
 /*Bueno, aquí se realizan todas las inserciones y se manejan todos los casos. Aquí se actualizan las magnitudes y se llaman todas las
 otras funciones, entonces podriamos decir que aquí pasa la magia y es la mas importante, ya que evalúa todos los casos y sabe que hacer
 en cada uno de ellos*/
-int insertar_en_arbol_b_recursivo(struct pagina **raiz, struct pagina *padre, struct pagina *posicion, int dato)
+int insertar_en_pagina(struct pagina **raiz, struct pagina *posicion, int dato)
 {
     if (posicion->magnitud < 5)
     {
@@ -414,13 +438,13 @@ int insertar_en_arbol_b_recursivo(struct pagina **raiz, struct pagina *padre, st
         struct pagina *padre = buscar_pagina_con_padre(*raiz, dato, NULL);
         if (!padre)
         {
-            partir_sinohay_padre(raiz, posicion);
+            partir_sinohay_padre(posicion);
             return 1;
         }
 
         if (padre->magnitud < 5)
         {
-            partir_sihay_padre(raiz, padre, posicion);
+            partir_sihay_padre(padre, posicion);
              //No lleva return debido a que despues de la insercion la magnitud se actualiza y debo verificar si la pagina se rompe
         }
 
@@ -433,6 +457,7 @@ int insertar_en_arbol_b_recursivo(struct pagina **raiz, struct pagina *padre, st
     return 1;
 }
 
+//Devuelve 0 si la clave ya existe, porque en un índice las claves son únicas
 //Si la raiz no existe, la crea, y en dado caso de que exista, manda a llamar a la otra funcion
 int insertar_en_arbol_b(struct pagina **raiz, int dato)
 {
@@ -445,11 +470,14 @@ int insertar_en_arbol_b(struct pagina **raiz, int dato)
         return 1;
     }
     
+    if (contiene_clave(*raiz, dato))
+        return 0;
+
     struct pagina *posicion = buscar_posicion_insercion(*raiz, dato);
     if (!posicion)
         return 0;
 
-    return insertar_en_arbol_b_recursivo(raiz, NULL, posicion, dato);
+    return insertar_en_pagina(raiz, posicion, dato);
 }
 
 // Imprime el arbol para que se vea bonito y estético
