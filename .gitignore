@@ -1,4 +1,5 @@
 .lh/
-
-*.out
 *.o
+/arbol_b
+/multiprocesos
+/prueba_*
